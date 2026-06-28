@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python 業務自動化アプリ 開発報告書</title>
+<style>
+/* ═══ リセット・基本 ═══════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; scroll-behavior: smooth; }
+body {
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
+               "Yu Gothic", "Meiryo", sans-serif;
+  background: #f0f2f5;
+  color: #1a2535;
+  line-height: 1.7;
+}
+
+/* ═══ カラー変数 ═══════════════════════════════════════════ */
+:root {
+  --navy:    #1a3a5c;
+  --blue:    #2e75b6;
+  --light:   #eaf0fa;
+  --c1: #1a5f8a;   /* 勤怠 */
+  --c2: #b54d0e;   /* 家計 */
+  --c3: #1e5c3a;   /* 売上 */
+  --c4: #5c3a8a;   /* 生徒 */
+  --c5: #1a3a5c;   /* 目標 */
+  --c6: #7d6010;   /* AI  */
+}
+
+/* ═══ ページレイアウト ═════════════════════════════════════ */
+.page-wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 20px 60px;
+}
+
+/* ═══ 表紙 ════════════════════════════════════════════════ */
+.cover {
+  background: linear-gradient(135deg, var(--navy) 0%, #2e5585 60%, #1a5f8a 100%);
+  color: #fff;
+  padding: 64px 48px;
+  border-radius: 0 0 24px 24px;
+  margin-bottom: 48px;
+  position: relative;
+  overflow: hidden;
+}
+.cover::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 80% 20%, rgba(255,255,255,.08) 0%, transparent 60%);
+}
+.cover-label {
+  font-size: .8rem;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  opacity: .7;
+  margin-bottom: 12px;
+}
+.cover h1 {
+  font-size: 2.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 8px;
+}
+.cover h1 span { color: #7ec8e3; }
+.cover-sub {
+  font-size: 1rem;
+  opacity: .8;
+  margin-bottom: 32px;
+}
+.cover-meta {
+  display: flex; gap: 24px; flex-wrap: wrap;
+  font-size: .85rem; opacity: .75;
+}
+.cover-meta span::before { content: "▸ "; }
+
+/* ═══ 目次 ═══════════════════════════════════════════════ */
+.toc {
+  background: #fff;
+  border-left: 4px solid var(--blue);
+  border-radius: 8px;
+  padding: 24px 28px;
+  margin-bottom: 40px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+}
+.toc-title {
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: var(--blue);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+.toc ol {
+  padding-left: 20px;
+  columns: 2;
+  column-gap: 32px;
+}
+@media (max-width: 600px) { .toc ol { columns: 1; } }
+.toc li { margin-bottom: 4px; font-size: .9rem; }
+.toc a { color: var(--navy); text-decoration: none; }
+.toc a:hover { color: var(--blue); text-decoration: underline; }
+
+/* ═══ セクション見出し ════════════════════════════════════ */
+.section {
+  margin-bottom: 48px;
+}
+.section-header {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--navy);
+}
+.section-num {
+  background: var(--navy);
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 4px;
+  letter-spacing: .05em;
+}
+.section-header h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+/* ═══ 概要カード ══════════════════════════════════════════ */
+.overview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 20px;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  border-top: 3px solid var(--blue);
+}
+.stat-card .stat-num {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--blue);
+  line-height: 1.1;
+}
+.stat-card .stat-label {
+  font-size: .8rem;
+  color: #666;
+  margin-top: 4px;
+}
+
+.prose {
+  background: #fff;
+  border-radius: 10px;
+  padding: 24px 28px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  font-size: .95rem;
+}
+.prose p + p { margin-top: .8em; }
+
+/* ═══ アプリカード ════════════════════════════════════════ */
+.app-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,.07);
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+.app-card-header {
+  padding: 18px 24px;
+  color: #fff;
+  display: flex; align-items: center; gap: 14px;
+}
+.app-card-header .app-icon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+.app-card-header .app-num {
+  font-size: .7rem;
+  font-weight: 700;
+  opacity: .8;
+  letter-spacing: .1em;
+}
+.app-card-header h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0;
+}
+.app-card-header .app-file {
+  margin-left: auto;
+  font-size: .75rem;
+  opacity: .85;
+  font-family: "Courier New", monospace;
+  background: rgba(255,255,255,.15);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.app-1 .app-card-header { background: linear-gradient(90deg, var(--c1), #2380b8); }
+.app-2 .app-card-header { background: linear-gradient(90deg, var(--c2), #d4621b); }
+.app-3 .app-card-header { background: linear-gradient(90deg, var(--c3), #2e7a50); }
+.app-4 .app-card-header { background: linear-gradient(90deg, var(--c4), #7a4aba); }
+.app-5 .app-card-header { background: linear-gradient(90deg, var(--c5), #2e5585); }
+
+.app-card-body { padding: 24px; }
+
+.io-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+@media (max-width: 600px) { .io-grid { grid-template-columns: 1fr; } }
+
+.io-box {
+  border-radius: 8px;
+  padding: 14px 16px;
+  font-size: .88rem;
+}
+.io-box.input  { background: #eaf5ff; border-left: 3px solid #4da6e8; }
+.io-box.output { background: #eafff2; border-left: 3px solid #48c774; }
+.io-box .io-label {
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.io-box.input  .io-label { color: #1a6fa8; }
+.io-box.output .io-label { color: #1a7a45; }
+.io-box ul { padding-left: 16px; }
+.io-box li { margin-bottom: 2px; }
+
+.feature-list {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  margin-bottom: 16px;
+}
+.badge {
+  font-size: .78rem;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: #eaf0fa;
+  color: var(--navy);
+  font-weight: 600;
+  border: 1px solid #c5d5ea;
+}
+
+.cmd-block {
+  background: #1e2a3a;
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-family: "Courier New", "Consolas", monospace;
+  font-size: .85rem;
+  color: #a8d8ea;
+  overflow-x: auto;
+}
+.cmd-block .cmd-comment { color: #6a8a9a; }
+.cmd-block .cmd-hl { color: #ffd166; }
+
+.app-desc { font-size: .92rem; margin-bottom: 16px; color: #334; }
+
+/* ═══ ファイル一覧テーブル ════════════════════════════════ */
+.table-wrap {
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  overflow: hidden;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .88rem;
+}
+thead th {
+  background: var(--navy);
+  color: #fff;
+  padding: 10px 14px;
+  text-align: left;
+  font-size: .8rem;
+  letter-spacing: .05em;
+}
+tbody tr:nth-child(even) { background: #f7f9fc; }
+tbody tr:hover { background: #eaf0fa; }
+td {
+  padding: 9px 14px;
+  border-bottom: 1px solid #e8ecf2;
+  vertical-align: middle;
+}
+td code {
+  font-family: "Courier New", monospace;
+  font-size: .85em;
+  background: #eef2f8;
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: #1a5f8a;
+}
+.tag {
+  display: inline-block;
+  font-size: .7rem;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.tag-script  { background: #dbeafe; color: #1d4ed8; }
+.tag-tmpl    { background: #dcfce7; color: #166534; }
+.tag-sample  { background: #fef9c3; color: #854d0e; }
+.tag-output  { background: #f3e8ff; color: #6b21a8; }
+.tag-report  { background: #ffe4e6; color: #9f1239; }
+
+/* ═══ 手順 ═══════════════════════════════════════════════ */
+.steps { counter-reset: step; display: flex; flex-direction: column; gap: 16px; }
+.step {
+  background: #fff;
+  border-radius: 10px;
+  padding: 20px 24px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.step-num {
+  counter-increment: step;
+  width: 36px; height: 36px;
+  background: var(--navy);
+  color: #fff;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700;
+  font-size: .9rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.step h4 { font-size: .95rem; margin-bottom: 8px; color: var(--navy); }
+.step p { font-size: .88rem; color: #445; margin-bottom: 8px; }
+
+/* ═══ アラートボックス ════════════════════════════════════ */
+.alert-box {
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 16px 0;
+  font-size: .88rem;
+  display: flex; gap: 10px; align-items: flex-start;
+}
+.alert-box.info  { background: #e8f4fd; border-left: 4px solid #3498db; }
+.alert-box.tip   { background: #eafff2; border-left: 4px solid #48c774; }
+.alert-box.warn  { background: #fff8e6; border-left: 4px solid #f39c12; }
+.alert-box .icon { font-size: 1.1rem; flex-shrink: 0; }
+
+/* ═══ フッター ═══════════════════════════════════════════ */
+.footer {
+  text-align: center;
+  padding: 24px;
+  color: #888;
+  font-size: .82rem;
+  border-top: 1px solid #dde3ea;
+  margin-top: 40px;
+}
+
+/* ═══ 印刷スタイル ════════════════════════════════════════ */
+@media print {
+  body { background: #fff; font-size: 11pt; }
+  .page-wrap { max-width: 100%; padding: 0; }
+  .cover { border-radius: 0; page-break-after: always; }
+  .section { page-break-inside: avoid; }
+  .app-card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+  .table-wrap { box-shadow: none; border: 1px solid #ccc; }
+  .step { box-shadow: none; border: 1px solid #ddd; }
+  .toc { box-shadow: none; }
+  a { color: inherit !important; }
+  .cmd-block { background: #f5f5f5; color: #222; border: 1px solid #ccc; }
+  .cmd-hl { color: #444 !important; }
+  .cmd-comment { color: #888 !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ 表紙 ══════════════════════════════════════════════════ -->
+<div class="cover">
+  <div class="page-wrap" style="padding-top:0;padding-bottom:0;">
+    <div class="cover-label">Development Report</div>
+    <h1>Python <span>業務自動化</span>アプリ<br>開発報告書</h1>
+    <div class="cover-sub">Excel 入出力対応の業務管理アプリ 5本 ＋ 自動分析レポート</div>
+    <div class="cover-meta">
+      <span>作成日：2026年6月</span>
+      <span>言語：Python 3 / openpyxl</span>
+      <span>アプリ数：5本 + 1本</span>
+      <span>入力テンプレート：5種</span>
+    </div>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+<!-- ═══ 目次 ═════════════════════════════════════════════════ -->
+<nav class="toc">
+  <div class="toc-title">目次 — Table of Contents</div>
+  <ol>
+    <li><a href="#overview">全体概要</a></li>
+    <li><a href="#app1">① 勤怠管理アプリ</a></li>
+    <li><a href="#app2">② 家計分析アプリ</a></li>
+    <li><a href="#app3">③ 売上管理アプリ</a></li>
+    <li><a href="#app4">④ 生徒管理アプリ</a></li>
+    <li><a href="#app5">⑤ 目標管理アプリ</a></li>
+    <li><a href="#ai">⑥ 自動分析レポート</a></li>
+    <li><a href="#files">ファイル一覧</a></li>
+    <li><a href="#howto">使い方の手順</a></li>
+  </ol>
+</nav>
+
+
+<!-- ═══ 1. 全体概要 ═══════════════════════════════════════════ -->
+<section class="section" id="overview">
+  <div class="section-header">
+    <span class="section-num">SECTION 1</span>
+    <h2>全体概要</h2>
+  </div>
+
+  <div class="overview-grid">
+    <div class="stat-card">
+      <div class="stat-num">6</div>
+      <div class="stat-label">Python スクリプト</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">5</div>
+      <div class="stat-label">入力テンプレート</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">5</div>
+      <div class="stat-label">サンプルデータ</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num">API<br><span style="font-size:1rem">不要</span></div>
+      <div class="stat-label">動作に外部APIは不要</div>
+    </div>
+  </div>
+
+  <div class="prose">
+    <p>本プロジェクトは、<strong>Excel ファイルを入力として受け取り、Python で集計・分析し、
+    整形された Excel レポートを出力する</strong>業務自動化アプリ群です。</p>
+    <p>勤怠・家計・売上・生徒・目標という 5 つの業務領域をカバーし、
+    それぞれ独立したスクリプトとして動作します。
+    入力用の Excel テンプレート（ドロップダウン付き）と動作確認用サンプルデータも同梱しています。</p>
+    <p>追加の <code>ai_report.py</code> は、5 本の出力ファイルを一括で読み込み、
+    <strong>ルールベースで改善提案を自動生成</strong>して <code>ai_report.xlsx</code> に出力します。
+    Claude API などの外部サービスは一切不要で、<code>openpyxl</code> のみで動作します。</p>
+  </div>
+</section>
+
+
+<!-- ═══ 2. 各アプリ詳細 ════════════════════════════════════════ -->
+<section class="section" id="app1">
+  <div class="section-header">
+    <span class="section-num">SECTION 2</span>
+    <h2>各アプリの説明</h2>
+  </div>
+
+  <!-- ① 勤怠管理 -->
+  <div class="app-card app-1" id="app1-detail">
+    <div class="app-card-header">
+      <div class="app-icon">🕐</div>
+      <div>
+        <div class="app-num">APP 01</div>
+        <h3>勤怠管理アプリ</h3>
+      </div>
+      <div class="app-file">kintai.py</div>
+    </div>
+    <div class="app-card-body">
+      <p class="app-desc">
+        日々の出退勤時刻と有給フラグを入力するだけで、1 日ごとの勤務時間・残業時間を自動計算し、
+        月次サマリー（総勤務時間・総残業時間・有給日数）を Excel に出力します。
+      </p>
+
+      <div class="feature-list">
+        <span class="badge">残業時間の自動計算（8h超）</span>
+        <span class="badge">有給フラグ対応</span>
+        <span class="badge">月次サマリー集計</span>
+        <span class="badge">CSV / Excel どちらも入力可</span>
+        <span class="badge">残業多い日を赤色ハイライト</span>
+      </div>
+
+      <div class="io-grid">
+        <div class="io-box input">
+          <div class="io-label">📥 入力</div>
+          <ul>
+            <li><code>kintai_input.xlsx</code>（推奨）</li>
+            <li><code>sample_attendance.csv</code></li>
+            <li>列：日付 / 出勤時刻 / 退勤時刻 / 有給フラグ</li>
+          </ul>
+        </div>
+        <div class="io-box output">
+          <div class="io-label">📤 出力</div>
+          <ul>
+            <li><code>output.xlsx</code></li>
+            <li>Sheet①：勤怠一覧（日次）</li>
+            <li>Sheet②：月次サマリー</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="cmd-block">
+<span class="cmd-comment"># サンプルデータで確認</span>
+python3 kintai.py sample_attendance.csv
+<span class="cmd-comment"># 自分のデータで実行</span>
+python3 kintai.py kintai_input.xlsx
+      </div>
+    </div>
+  </div>
+
+  <!-- ② 家計分析 -->
+  <div class="app-card app-2" id="app2">
+    <div class="app-card-header">
+      <div class="app-icon">💰</div>
+      <div>
+        <div class="app-num">APP 02</div>
+        <h3>家計分析アプリ</h3>
+      </div>
+      <div class="app-file">kakeibo.py</div>
+    </div>
+    <div class="app-card-body">
+      <p class="app-desc">
+        クレジットカード明細や日々の支出を入力すると、カテゴリ別に集計し、
+        無駄遣い（娯楽・外食で 3,000 円以上）のリストアップと先月比較レポートを出力します。
+      </p>
+
+      <div class="feature-list">
+        <span class="badge">カテゴリ別集計（5カテゴリ）</span>
+        <span class="badge">無駄遣い分析（¥3,000以上）</span>
+        <span class="badge">先月比較・前月比表示</span>
+        <span class="badge">CSV / Excel どちらも入力可</span>
+        <span class="badge">カテゴリ色分け</span>
+      </div>
+
+      <div class="io-grid">
+        <div class="io-box input">
+          <div class="io-label">📥 入力</div>
+          <ul>
+            <li><code>kakeibo_input.xlsx</code>（推奨）</li>
+            <li><code>sample_kakeibo.csv</code></li>
+            <li>列：日付 / 店名 / 金額 / カテゴリ</li>
+          </ul>
+        </div>
+        <div class="io-box output">
+          <div class="io-label">📤 出力</div>
+          <ul>
+            <li><code>kakeibo_output.xlsx</code></li>
+            <li>Sheet①：明細一覧</li>
+            <li>Sheet②：カテゴリ集計（先月比）</li>
+            <li>Sheet③：無駄遣い分析</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="cmd-block">
+python3 kakeibo.py sample_kakeibo.csv
+python3 kakeibo.py kakeibo_input.xlsx
+      </div>
+    </div>
+  </div>
+
+  <!-- ③ 売上管理 -->
+  <div class="app-card app-3" id="app3">
+    <div class="app-card-header">
+      <div class="app-icon">📈</div>
+      <div>
+        <div class="app-num">APP 03</div>
+        <h3>売上管理アプリ</h3>
+      </div>
+      <div class="app-file">sales.py</div>
+    </div>
+    <div class="app-card-body">
+      <p class="app-desc">
+        商品ごとの売上データから利益率を算出し、月別推移グラフと商品別集計表を自動生成します。
+        利益率 20% 以下の商品を赤くハイライトしてアラートを出します。
+      </p>
+
+      <div class="feature-list">
+        <span class="badge">商品別 売上・利益・利益率</span>
+        <span class="badge">月別推移グラフ（棒グラフ）</span>
+        <span class="badge">利益率アラート（20%以下）</span>
+        <span class="badge">前月比（MoM）計算</span>
+        <span class="badge">⚠ 要改善フラグ自動付与</span>
+      </div>
+
+      <div class="io-grid">
+        <div class="io-box input">
+          <div class="io-label">📥 入力</div>
+          <ul>
+            <li><code>sales_input.xlsx</code>（テンプレート）</li>
+            <li><code>sample_sales.xlsx</code>（サンプル）</li>
+            <li>列：日付 / 商品名 / 単価 / 数量 / 原価</li>
+          </ul>
+        </div>
+        <div class="io-box output">
+          <div class="io-label">📤 出力</div>
+          <ul>
+            <li><code>sales_output.xlsx</code></li>
+            <li>Sheet①：売上明細</li>
+            <li>Sheet②：商品別集計</li>
+            <li>Sheet③：月別推移 ＋ グラフ</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="cmd-block">
+python3 sales.py sample_sales.xlsx
+python3 sales.py sales_input.xlsx
+      </div>
+    </div>
+  </div>
+
+  <!-- ④ 生徒管理 -->
+  <div class="app-card app-4" id="app4">
+    <div class="app-card-header">
+      <div class="app-icon">🎓</div>
+      <div>
+        <div class="app-num">APP 04</div>
+        <h3>生徒管理アプリ</h3>
+      </div>
+      <div class="app-file">student.py</div>
+    </div>
+    <div class="app-card-body">
+      <p class="app-desc">
+        塾・習い事教室の出席記録を分析し、生徒別の出席率・宿題提出率を集計します。
+        3 ヶ月連続出席の生徒を緑表示、出席率 60% 以下の要注意生徒を赤くアラートします。
+      </p>
+
+      <div class="feature-list">
+        <span class="badge">生徒別 出席率・宿題率</span>
+        <span class="badge">3ヶ月連続出席（緑表示）</span>
+        <span class="badge">成長分析（先月比↑を強調）</span>
+        <span class="badge">要注意アラート（60%以下）</span>
+        <span class="badge">月別推移ヒートマップ</span>
+      </div>
+
+      <div class="io-grid">
+        <div class="io-box input">
+          <div class="io-label">📥 入力</div>
+          <ul>
+            <li><code>student_input.xlsx</code>（テンプレート）</li>
+            <li><code>sample_students.xlsx</code>（10名・232件）</li>
+            <li>列：日付 / 生徒名 / 出席 / 宿題提出</li>
+          </ul>
+        </div>
+        <div class="io-box output">
+          <div class="io-label">📤 出力</div>
+          <ul>
+            <li><code>student_output.xlsx</code></li>
+            <li>Sheet①：生徒別集計</li>
+            <li>Sheet②：月別推移（ヒートマップ）</li>
+            <li>Sheet③：出席記録詳細</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="cmd-block">
+python3 student.py sample_students.xlsx
+python3 student.py student_input.xlsx
+      </div>
+    </div>
+  </div>
+
+  <!-- ⑤ 目標管理 -->
+  <div class="app-card app-5" id="app5">
+    <div class="app-card-header">
+      <div class="app-icon">🎯</div>
+      <div>
+        <div class="app-num">APP 05</div>
+        <h3>目標管理アプリ</h3>
+      </div>
+      <div class="app-file">goal.py</div>
+    </div>
+    <div class="app-card-body">
+      <p class="app-desc">
+        日々の行動記録（目標名・行動内容・実施時間・達成度）を入力すると、
+        目標別の達成率・継続日数・週頻度を集計し、AIコメントに近いルールベースの
+        改善アドバイスを自動生成して出力します。
+      </p>
+
+      <div class="feature-list">
+        <span class="badge">目標別 達成度・継続日数</span>
+        <span class="badge">週別・月別 行動時間推移</span>
+        <span class="badge">継続日数ランキング</span>
+        <span class="badge">改善コメント自動生成</span>
+        <span class="badge">21日アクティビティ履歴（●○）</span>
+      </div>
+
+      <div class="io-grid">
+        <div class="io-box input">
+          <div class="io-label">📥 入力</div>
+          <ul>
+            <li><code>goal_input.xlsx</code>（テンプレート）</li>
+            <li><code>sample_goals.xlsx</code>（5目標・288件）</li>
+            <li>列：日付 / 目標名 / 行動内容 / 実施時間 / 達成度</li>
+          </ul>
+        </div>
+        <div class="io-box output">
+          <div class="io-label">📤 出力</div>
+          <ul>
+            <li><code>goal_output.xlsx</code></li>
+            <li>Sheet①：目標サマリー</li>
+            <li>Sheet②：時間推移（月別・週別）</li>
+            <li>Sheet③：継続日数ランキング</li>
+            <li>Sheet④：行動記録詳細</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="cmd-block">
+python3 goal.py sample_goals.xlsx
+python3 goal.py goal_input.xlsx
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ═══ 3. 自動分析レポート ═══════════════════════════════════ -->
+<section class="section" id="ai">
+  <div class="section-header">
+    <span class="section-num">SECTION 3</span>
+    <h2>自動分析レポート（ai_report.py）</h2>
+  </div>
+
+  <div class="prose" style="margin-bottom:20px;">
+    <p>5 本の出力 Excel を一括で読み込み、<strong>ルールベースで改善提案を自動生成</strong>して
+    <code>ai_report.xlsx</code> に書き出します。Claude API などの外部サービスは不要です。</p>
+  </div>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+    <div class="io-box input" style="background:#f5f0ff; border-color:#8b5cf6;">
+      <div class="io-label" style="color:#6d28d9;">📥 読み込む5ファイル</div>
+      <ul>
+        <li><code>output.xlsx</code>（勤怠）</li>
+        <li><code>kakeibo_output.xlsx</code>（家計）</li>
+        <li><code>sales_output.xlsx</code>（売上）</li>
+        <li><code>student_output.xlsx</code>（生徒）</li>
+        <li><code>goal_output.xlsx</code>（目標）</li>
+      </ul>
+    </div>
+    <div class="io-box output">
+      <div class="io-label">📤 出力</div>
+      <ul>
+        <li><code>ai_report.xlsx</code></li>
+        <li>Sheet：表紙（分析結果サマリー）</li>
+        <li>Sheet：各アプリの分析（計5枚）</li>
+        <li>✖ 要改善 / ⚠ 注意 / ✓ 良好</li>
+      </ul>
+    </div>
+  </div>
+
+  <table style="margin-bottom:16px;" class="table-wrap">
+    <thead><tr><th>チェック項目の例</th><th>判定基準</th><th>レベル</th></tr></thead>
+    <tbody>
+      <tr><td>月間残業時間</td><td>20h超→注意 / 45h超→要改善</td><td><span class="tag tag-script">勤怠</span></td></tr>
+      <tr><td>外食・娯楽費の割合</td><td>支出の20%超→注意 / 30%超→注意強</td><td><span class="tag tag-sample">家計</span></td></tr>
+      <tr><td>商品の利益率</td><td>20%以下→注意 / 15%以下→要改善</td><td><span class="tag tag-tmpl">売上</span></td></tr>
+      <tr><td>生徒の出席率</td><td>75%未満→注意 / 60%未満→要改善</td><td><span class="tag tag-output">生徒</span></td></tr>
+      <tr><td>目標の達成度</td><td>60%未満→注意 / 40%未満→要改善</td><td><span class="tag tag-report">目標</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="cmd-block">
+<span class="cmd-comment"># APIキー不要！そのまま実行できます</span>
+python3 ai_report.py
+  </div>
+</section>
+
+
+<!-- ═══ 4. ファイル一覧 ════════════════════════════════════════ -->
+<section class="section" id="files">
+  <div class="section-header">
+    <span class="section-num">SECTION 4</span>
+    <h2>ファイル一覧</h2>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ファイル名</th>
+          <th>種類</th>
+          <th>説明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>kintai.py</code></td>
+          <td><span class="tag tag-script">スクリプト</span></td>
+          <td>勤怠管理メインスクリプト</td>
+        </tr>
+        <tr>
+          <td><code>kakeibo.py</code></td>
+          <td><span class="tag tag-script">スクリプト</span></td>
+          <td>家計分析メインスクリプト</td>
+        </tr>
+        <tr>
+          <td><code>sales.py</code></td>
+          <td><span class="tag tag-script">スクリプト</span></td>
+          <td>売上管理メインスクリプト</td>
+        </tr>
+        <tr>
+          <td><code>student.py</code></td>
+          <td><span class="tag tag-script">スクリプト</span></td>
+          <td>生徒管理メインスクリプト</td>
+        </tr>
+        <tr>
+          <td><code>goal.py</code></td>
+          <td><span class="tag tag-script">スクリプト</span></td>
+          <td>目標管理メインスクリプト</td>
+        </tr>
+        <tr>
+          <td><code>ai_report.py</code></td>
+          <td><span class="tag tag-script">スクリプト</span></td>
+          <td>ルールベース自動分析レポート生成</td>
+        </tr>
+        <tr>
+          <td><code>create_input_excel.py</code></td>
+          <td><span class="tag tag-script">スクリプト</span></td>
+          <td>入力テンプレート＆サンプルデータ一括生成</td>
+        </tr>
+        <tr>
+          <td><code>kintai_input.xlsx</code></td>
+          <td><span class="tag tag-tmpl">テンプレート</span></td>
+          <td>勤怠入力用（2026年7月・曜日自動・ドロップダウン）</td>
+        </tr>
+        <tr>
+          <td><code>kakeibo_input.xlsx</code></td>
+          <td><span class="tag tag-tmpl">テンプレート</span></td>
+          <td>家計入力用（カテゴリドロップダウン・200行）</td>
+        </tr>
+        <tr>
+          <td><code>sales_input.xlsx</code></td>
+          <td><span class="tag tag-tmpl">テンプレート</span></td>
+          <td>売上入力用（空テンプレート・200行）</td>
+        </tr>
+        <tr>
+          <td><code>student_input.xlsx</code></td>
+          <td><span class="tag tag-tmpl">テンプレート</span></td>
+          <td>生徒入力用（0/1ドロップダウン・300行）</td>
+        </tr>
+        <tr>
+          <td><code>goal_input.xlsx</code></td>
+          <td><span class="tag tag-tmpl">テンプレート</span></td>
+          <td>目標入力用（目標名ドロップダウン・300行）</td>
+        </tr>
+        <tr>
+          <td><code>sample_attendance.csv</code></td>
+          <td><span class="tag tag-sample">サンプル</span></td>
+          <td>勤怠サンプルCSV（2026年6月・20件）</td>
+        </tr>
+        <tr>
+          <td><code>sample_kakeibo.csv</code></td>
+          <td><span class="tag tag-sample">サンプル</span></td>
+          <td>家計サンプルCSV（2026年5〜6月・57件）</td>
+        </tr>
+        <tr>
+          <td><code>sample_sales.xlsx</code></td>
+          <td><span class="tag tag-sample">サンプル</span></td>
+          <td>売上サンプルExcel（2026年5〜6月・46件）</td>
+        </tr>
+        <tr>
+          <td><code>sample_students.xlsx</code></td>
+          <td><span class="tag tag-sample">サンプル</span></td>
+          <td>生徒サンプルExcel（10名・232件）</td>
+        </tr>
+        <tr>
+          <td><code>sample_goals.xlsx</code></td>
+          <td><span class="tag tag-sample">サンプル</span></td>
+          <td>目標サンプルExcel（5目標・288件）</td>
+        </tr>
+        <tr>
+          <td><code>output.xlsx</code></td>
+          <td><span class="tag tag-output">出力</span></td>
+          <td>勤怠分析結果（2シート）</td>
+        </tr>
+        <tr>
+          <td><code>kakeibo_output.xlsx</code></td>
+          <td><span class="tag tag-output">出力</span></td>
+          <td>家計分析結果（3シート）</td>
+        </tr>
+        <tr>
+          <td><code>sales_output.xlsx</code></td>
+          <td><span class="tag tag-output">出力</span></td>
+          <td>売上分析結果（3シート＋グラフ）</td>
+        </tr>
+        <tr>
+          <td><code>student_output.xlsx</code></td>
+          <td><span class="tag tag-output">出力</span></td>
+          <td>生徒分析結果（3シート）</td>
+        </tr>
+        <tr>
+          <td><code>goal_output.xlsx</code></td>
+          <td><span class="tag tag-output">出力</span></td>
+          <td>目標分析結果（4シート）</td>
+        </tr>
+        <tr>
+          <td><code>ai_report.xlsx</code></td>
+          <td><span class="tag tag-output">出力</span></td>
+          <td>自動分析レポート（表紙＋5シート）</td>
+        </tr>
+        <tr>
+          <td><code>report.html</code></td>
+          <td><span class="tag tag-report">報告書</span></td>
+          <td>この開発報告書</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+
+<!-- ═══ 5. 使い方の手順 ════════════════════════════════════════ -->
+<section class="section" id="howto">
+  <div class="section-header">
+    <span class="section-num">SECTION 5</span>
+    <h2>使い方の手順</h2>
+  </div>
+
+  <div class="alert-box info" style="margin-bottom:24px;">
+    <span class="icon">ℹ️</span>
+    <div>Python 3.8 以上と <code>openpyxl</code> のインストールが必要です。
+    他の外部ライブラリは不要です。</div>
+  </div>
+
+  <div class="steps">
+
+    <div class="step">
+      <div class="step-num">1</div>
+      <div>
+        <h4>環境準備（初回のみ）</h4>
+        <p>openpyxl をインストールします。</p>
+        <div class="cmd-block">pip install openpyxl</div>
+        <div class="alert-box tip" style="margin-top:8px;">
+          <span class="icon">✅</span>
+          <div>既に <code>pip show openpyxl</code> でバージョンが表示されれば不要です。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">2</div>
+      <div>
+        <h4>入力テンプレートとサンプルデータを生成する</h4>
+        <p>すべてのテンプレートとサンプルデータを一括で生成します。</p>
+        <div class="cmd-block">python3 create_input_excel.py</div>
+        <p style="margin-top:8px; font-size:.85rem; color:#556;">
+          ✓ kintai_input.xlsx &nbsp; ✓ kakeibo_input.xlsx &nbsp; ✓ sales_input.xlsx<br>
+          ✓ student_input.xlsx &nbsp; ✓ goal_input.xlsx<br>
+          ✓ sample_sales.xlsx &nbsp; ✓ sample_students.xlsx &nbsp; ✓ sample_goals.xlsx
+        </p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">3</div>
+      <div>
+        <h4>各アプリをサンプルデータで動作確認する</h4>
+        <p>以下のコマンドをすべて実行して、出力ファイルが生成されることを確認します。</p>
+        <div class="cmd-block">
+python3 kintai.py  sample_attendance.csv
+python3 kakeibo.py sample_kakeibo.csv
+python3 sales.py   sample_sales.xlsx
+python3 student.py sample_students.xlsx
+python3 goal.py    sample_goals.xlsx
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">4</div>
+      <div>
+        <h4>自動分析レポートを生成する</h4>
+        <p>ステップ 3 で出力されたファイルを一括分析します。</p>
+        <div class="cmd-block">python3 ai_report.py</div>
+        <p style="margin-top:8px; font-size:.85rem; color:#556;">
+          → <code>ai_report.xlsx</code> が生成されます（API キー不要）
+        </p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">5</div>
+      <div>
+        <h4>自分のデータを入力して使う</h4>
+        <p>
+          各アプリの入力テンプレート Excel を開き、データを入力後に保存して実行します。
+        </p>
+        <div class="cmd-block">
+<span class="cmd-comment"># 例：勤怠テンプレートに7月のデータを入力してから</span>
+python3 kintai.py  kintai_input.xlsx
+python3 kakeibo.py kakeibo_input.xlsx
+python3 sales.py   sales_input.xlsx
+python3 student.py student_input.xlsx
+python3 goal.py    goal_input.xlsx
+<span class="cmd-comment"># まとめて分析</span>
+python3 ai_report.py
+        </div>
+
+        <div class="alert-box warn" style="margin-top:12px;">
+          <span class="icon">⚠️</span>
+          <div>入力テンプレートの <strong>列名（ヘッダー行）は変更しないでください</strong>。
+          変更するとスクリプトが正常に読み込めなくなります。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-num">6</div>
+      <div>
+        <h4>（参考）コマンドの引数について</h4>
+        <p>入力ファイルと出力ファイルはコマンドライン引数で指定できます。</p>
+        <div class="cmd-block">
+<span class="cmd-comment"># 書式：python3 &lt;スクリプト&gt; &lt;入力ファイル&gt; [出力ファイル]</span>
+python3 kintai.py  july_kintai.xlsx  july_output.xlsx
+python3 sales.py   q3_sales.xlsx     q3_report.xlsx
+        </div>
+        <p style="margin-top:8px; font-size:.85rem; color:#556;">
+          省略した場合はデフォルトのファイル名が使われます。
+        </p>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══ フッター ══════════════════════════════════════════════ -->
+<footer class="footer">
+  Python 業務自動化アプリ 開発報告書 &nbsp;|&nbsp;
+  生成日：2026年6月 &nbsp;|&nbsp;
+  使用ライブラリ：Python 3 標準ライブラリ + openpyxl
+</footer>
+
+</div><!-- /.page-wrap -->
+</body>
+</html>
