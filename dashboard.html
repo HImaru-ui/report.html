@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>業務管理ダッシュボード</title>
+<style>
+/* ─── Reset ─────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; scroll-behavior: smooth; }
+body {
+  font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", "Meiryo", sans-serif;
+  background: #f1f5f9;
+  color: #334155;
+  line-height: 1.6;
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ─── Sidebar ────────────────────────────────────────────── */
+.sidebar {
+  width: 230px;
+  min-width: 230px;
+  background: #0f172a;
+  color: #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  z-index: 100;
+  transition: transform .28s cubic-bezier(.4,0,.2,1);
+  overflow-y: auto;
+}
+.sidebar-logo {
+  padding: 22px 18px 18px;
+  border-bottom: 1px solid #1e293b;
+}
+.sidebar-logo h1 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #f8fafc;
+  line-height: 1.45;
+  letter-spacing: -.01em;
+}
+.sidebar-logo p {
+  font-size: .7rem;
+  color: #475569;
+  margin-top: 4px;
+}
+.nav-section {
+  padding: 10px 0 6px;
+}
+.nav-section-label {
+  font-size: .65rem;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: #475569;
+  padding: 6px 18px 4px;
+  text-transform: uppercase;
+}
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  cursor: pointer;
+  font-size: .875rem;
+  border-left: 3px solid transparent;
+  transition: background .15s, color .15s, border-color .15s;
+  color: #94a3b8;
+  user-select: none;
+}
+.nav-item:hover { background: #1e293b; color: #e2e8f0; }
+.nav-item.active {
+  background: #1e3a5f;
+  border-left-color: #3b82f6;
+  color: #93c5fd;
+}
+.nav-icon { font-size: 1.05rem; flex-shrink: 0; }
+
+/* ─── Main content ───────────────────────────────────────── */
+.main {
+  margin-left: 230px;
+  flex: 1;
+  padding: 28px 28px 48px;
+  min-height: 100vh;
+}
+
+/* ─── App sections ───────────────────────────────────────── */
+.app-section { display: none; }
+.app-section.active { display: block; }
+
+/* ─── Page header ────────────────────────────────────────── */
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+.page-header-icon { font-size: 1.7rem; line-height: 1; }
+.page-header h2 { font-size: 1.4rem; font-weight: 700; color: #0f172a; }
+.page-header p  { font-size: .8rem; color: #64748b; margin-top: 2px; }
+
+/* ─── Summary cards ──────────────────────────────────────── */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+  margin-bottom: 22px;
+}
+.stat-card {
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px 16px;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,.07), 0 4px 12px rgba(0,0,0,.04);
+}
+.stat-card .stat-val {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #3b82f6;
+  line-height: 1.2;
+}
+.stat-card .stat-lbl {
+  font-size: .72rem;
+  color: #64748b;
+  margin-top: 5px;
+  line-height: 1.3;
+}
+
+/* ─── Cards ──────────────────────────────────────────────── */
+.card {
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.07), 0 4px 12px rgba(0,0,0,.04);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.card-header h3 { font-size: .95rem; font-weight: 700; color: #0f172a; }
+.card-body { padding: 20px; }
+
+/* ─── Form ───────────────────────────────────────────────── */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.form-group label {
+  display: block;
+  font-size: .72rem;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 5px;
+  letter-spacing: .02em;
+}
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 9px;
+  font-size: .88rem;
+  font-family: inherit;
+  color: #1e293b;
+  background: #f8fafc;
+  transition: border-color .2s, background .2s;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: #3b82f6;
+  background: #fff;
+  box-shadow: 0 0 0 3px #3b82f615;
+}
+
+/* ─── Buttons ────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 20px;
+  border: none;
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: .875rem;
+  font-weight: 600;
+  font-family: inherit;
+  transition: all .18s;
+  white-space: nowrap;
+}
+.btn-primary  { background: #3b82f6; color: #fff; }
+.btn-primary:hover  { background: #2563eb; }
+.btn-sm { padding: 5px 12px; font-size: .78rem; border-radius: 7px; }
+.btn-danger  { background: #fef2f2; color: #dc2626; }
+.btn-danger:hover  { background: #fee2e2; }
+.btn-ghost { background: #f1f5f9; color: #475569; }
+.btn-ghost:hover { background: #e2e8f0; }
+
+/* ─── Table ──────────────────────────────────────────────── */
+.table-scroll { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .83rem;
+}
+thead th {
+  background: #f8fafc;
+  padding: 9px 13px;
+  text-align: left;
+  font-size: .72rem;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid #f1f5f9; transition: background .12s; }
+tbody tr:hover { background: #f8fafc; }
+tbody td {
+  padding: 9px 13px;
+  color: #334155;
+  vertical-align: middle;
+}
+.empty-state {
+  text-align: center;
+  padding: 44px 20px;
+  color: #94a3b8;
+  font-size: .9rem;
+}
+.empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 8px; }
+
+/* ─── Badges ──────────────────────────────────────────────── */
+.badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 99px;
+  font-size: .7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.bg-red    { background: #fef2f2; color: #dc2626; }
+.bg-green  { background: #f0fdf4; color: #16a34a; }
+.bg-blue   { background: #eff6ff; color: #2563eb; }
+.bg-yellow { background: #fefce8; color: #ca8a04; }
+.bg-purple { background: #faf5ff; color: #7c3aed; }
+.bg-orange { background: #fff7ed; color: #ea580c; }
+
+/* ─── Row highlights ─────────────────────────────────────── */
+.row-alert { background: #fff5f5 !important; }
+.row-good  { background: #f0fdf4 !important; }
+.row-warn  { background: #fffbeb !important; }
+
+/* ─── Bar chart ──────────────────────────────────────────── */
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.bar-lbl { width: 90px; font-size: .78rem; color: #475569; text-align: right; flex-shrink: 0; }
+.bar-track {
+  flex: 1;
+  background: #f1f5f9;
+  border-radius: 99px;
+  height: 10px;
+  overflow: hidden;
+}
+.bar-fill { height: 100%; border-radius: 99px; transition: width .5s ease; }
+.bar-info { min-width: 100px; font-size: .78rem; color: #334155; font-weight: 600; }
+
+/* ─── Two-column grid ────────────────────────────────────── */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+/* ─── Toast ──────────────────────────────────────────────── */
+#toast {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  background: #1e293b;
+  color: #f1f5f9;
+  padding: 11px 20px;
+  border-radius: 10px;
+  font-size: .875rem;
+  font-weight: 500;
+  box-shadow: 0 8px 24px rgba(0,0,0,.2);
+  transform: translateY(70px);
+  opacity: 0;
+  transition: all .3s cubic-bezier(.4,0,.2,1);
+  z-index: 9999;
+  pointer-events: none;
+}
+#toast.show { transform: translateY(0); opacity: 1; }
+
+/* ─── Mobile menu toggle ─────────────────────────────────── */
+.menu-toggle {
+  display: none;
+  position: fixed;
+  top: 12px; left: 12px;
+  z-index: 200;
+  background: #0f172a;
+  border: none;
+  color: #f1f5f9;
+  width: 42px; height: 42px;
+  border-radius: 10px;
+  font-size: 1.3rem;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,.3);
+}
+.overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 99;
+}
+.overlay.show { display: block; }
+
+/* ─── Responsive ─────────────────────────────────────────── */
+@media (max-width: 800px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .main { margin-left: 0; padding: 68px 16px 40px; }
+  .menu-toggle { display: flex; }
+  .two-col { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .summary-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ─── Analysis mini-table ────────────────────────────────── */
+.mini-table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: 12px; }
+.mini-table th {
+  background: #f8fafc;
+  padding: 7px 10px;
+  text-align: left;
+  font-size: .7rem;
+  font-weight: 700;
+  color: #64748b;
+  letter-spacing: .04em;
+  border-bottom: 1px solid #e2e8f0;
+}
+.mini-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+.mini-table tr:hover td { background: #f8fafc; }
+</style>
+</head>
+<body>
+
+<button class="menu-toggle" id="menuToggle" aria-label="メニュー">☰</button>
+<div class="overlay" id="overlay"></div>
+
+<!-- ───── Sidebar ───────────────────────────────────────────── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <h1>業務管理<br>ダッシュボード</h1>
+    <p>データは自動保存されます</p>
+  </div>
+  <nav class="nav-section">
+    <div class="nav-section-label">アプリ</div>
+    <div class="nav-item active" data-app="kintai">
+      <span class="nav-icon">🕐</span> 勤怠管理
+    </div>
+    <div class="nav-item" data-app="kakeibo">
+      <span class="nav-icon">💰</span> 家計分析
+    </div>
+    <div class="nav-item" data-app="sales">
+      <span class="nav-icon">📈</span> 売上管理
+    </div>
+    <div class="nav-item" data-app="student">
+      <span class="nav-icon">🎓</span> 生徒管理
+    </div>
+    <div class="nav-item" data-app="goal">
+      <span class="nav-icon">🎯</span> 目標管理
+    </div>
+  </nav>
+</aside>
+
+<!-- ───── Main ───────────────────────────────────────────────── -->
+<main class="main">
+
+  <!-- ① 勤怠管理 ─────────────────────────────────────────────── -->
+  <section class="app-section active" id="app-kintai">
+    <div class="page-header">
+      <span class="page-header-icon">🕐</span>
+      <div>
+        <h2>勤怠管理</h2>
+        <p>出退勤の記録・残業時間の自動計算（休憩1時間を差し引いて計算）</p>
+      </div>
+    </div>
+
+    <div class="summary-grid" id="kintai-summary">
+      <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">記録日数</div></div>
+    </div>
+
+    <!-- 入力フォーム -->
+    <div class="card">
+      <div class="card-header"><h3>➕ データ入力</h3></div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>日付</label>
+            <input type="date" id="k-date">
+          </div>
+          <div class="form-group">
+            <label>出勤時刻</label>
+            <input type="time" id="k-in" value="09:00">
+          </div>
+          <div class="form-group">
+            <label>退勤時刻</label>
+            <input type="time" id="k-out" value="18:00">
+          </div>
+          <div class="form-group">
+            <label>有給休暇</label>
+            <select id="k-paid">
+              <option value="0">なし</option>
+              <option value="1">あり（有給）</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="k-add">追加する</button>
+      </div>
+    </div>
+
+    <!-- 一覧 -->
+    <div class="card">
+      <div class="card-header">
+        <h3>勤怠一覧</h3>
+        <button class="btn btn-sm btn-danger" id="k-clear">全削除</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>日付</th><th>出勤</th><th>退勤</th>
+              <th>勤務時間</th><th>残業時間</th><th>有給</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="kintai-tbody"></tbody>
+        </table>
+        <div class="empty-state" id="kintai-empty">
+          <div class="empty-icon">📋</div>
+          <div>データがありません<br><small>上のフォームから追加してください</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ② 家計分析 ─────────────────────────────────────────────── -->
+  <section class="app-section" id="app-kakeibo">
+    <div class="page-header">
+      <span class="page-header-icon">💰</span>
+      <div>
+        <h2>家計分析</h2>
+        <p>支出の記録・カテゴリ別集計・無駄遣いチェック</p>
+      </div>
+    </div>
+
+    <div class="summary-grid" id="kakeibo-summary">
+      <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">件数</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>➕ データ入力</h3></div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>日付</label>
+            <input type="date" id="kk-date">
+          </div>
+          <div class="form-group">
+            <label>店名・内容</label>
+            <input type="text" id="kk-store" placeholder="例：スーパーマーケット">
+          </div>
+          <div class="form-group">
+            <label>金額（円）</label>
+            <input type="number" id="kk-amount" placeholder="1500" min="1">
+          </div>
+          <div class="form-group">
+            <label>カテゴリ</label>
+            <select id="kk-cat">
+              <option value="食費">食費</option>
+              <option value="外食">外食</option>
+              <option value="娯楽">娯楽</option>
+              <option value="交通">交通</option>
+              <option value="日用品">日用品</option>
+              <option value="その他">その他</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="kk-add">追加する</button>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header"><h3>📊 カテゴリ別集計</h3></div>
+        <div class="card-body" id="kk-cat-chart">
+          <p style="color:#94a3b8;font-size:.88rem">データを追加すると表示されます</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>⚠️ 無駄遣いリスト（¥3,000以上）</h3></div>
+        <div class="card-body" id="kk-waste">
+          <p style="color:#94a3b8;font-size:.88rem">データを追加すると表示されます</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>支出一覧</h3>
+        <button class="btn btn-sm btn-danger" id="kk-clear">全削除</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>日付</th><th>店名・内容</th><th>金額</th><th>カテゴリ</th><th></th></tr>
+          </thead>
+          <tbody id="kakeibo-tbody"></tbody>
+        </table>
+        <div class="empty-state" id="kakeibo-empty">
+          <div class="empty-icon">💳</div>
+          <div>データがありません</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ③ 売上管理 ─────────────────────────────────────────────── -->
+  <section class="app-section" id="app-sales">
+    <div class="page-header">
+      <span class="page-header-icon">📈</span>
+      <div>
+        <h2>売上管理</h2>
+        <p>商品別売上・利益率の自動計算（利益率20%以下は要確認）</p>
+      </div>
+    </div>
+
+    <div class="summary-grid" id="sales-summary">
+      <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">総売上</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>➕ データ入力</h3></div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>日付</label>
+            <input type="date" id="s-date">
+          </div>
+          <div class="form-group">
+            <label>商品名</label>
+            <input type="text" id="s-name" placeholder="例：商品A">
+          </div>
+          <div class="form-group">
+            <label>単価（円）</label>
+            <input type="number" id="s-price" placeholder="1000" min="0">
+          </div>
+          <div class="form-group">
+            <label>数量</label>
+            <input type="number" id="s-qty" placeholder="10" min="1" value="1">
+          </div>
+          <div class="form-group">
+            <label>原価（円）</label>
+            <input type="number" id="s-cost" placeholder="600" min="0">
+          </div>
+        </div>
+        <button class="btn btn-primary" id="s-add">追加する</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>📦 商品別 利益率</h3></div>
+      <div class="card-body" id="sales-product-chart">
+        <p style="color:#94a3b8;font-size:.88rem">データを追加すると表示されます</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>売上一覧</h3>
+        <button class="btn btn-sm btn-danger" id="s-clear">全削除</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>日付</th><th>商品名</th><th>単価</th><th>数量</th>
+              <th>売上</th><th>原価</th><th>利益</th><th>利益率</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="sales-tbody"></tbody>
+        </table>
+        <div class="empty-state" id="sales-empty">
+          <div class="empty-icon">📦</div>
+          <div>データがありません</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ④ 生徒管理 ─────────────────────────────────────────────── -->
+  <section class="app-section" id="app-student">
+    <div class="page-header">
+      <span class="page-header-icon">🎓</span>
+      <div>
+        <h2>生徒管理</h2>
+        <p>出席・宿題提出の記録・出席率60%未満で要注意アラート</p>
+      </div>
+    </div>
+
+    <div class="summary-grid" id="student-summary">
+      <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">生徒数</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>➕ データ入力</h3></div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>日付</label>
+            <input type="date" id="st-date">
+          </div>
+          <div class="form-group">
+            <label>生徒名</label>
+            <input type="text" id="st-name" placeholder="例：田中花子">
+          </div>
+          <div class="form-group">
+            <label>出席</label>
+            <select id="st-att">
+              <option value="1">出席</option>
+              <option value="0">欠席</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>宿題提出</label>
+            <select id="st-hw">
+              <option value="1">提出</option>
+              <option value="0">未提出</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="st-add">追加する</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>👥 生徒別 集計</h3></div>
+      <div class="card-body" id="student-analysis">
+        <p style="color:#94a3b8;font-size:.88rem">データを追加すると表示されます</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>出席記録一覧</h3>
+        <button class="btn btn-sm btn-danger" id="st-clear">全削除</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>日付</th><th>生徒名</th><th>出席</th><th>宿題提出</th><th></th></tr>
+          </thead>
+          <tbody id="student-tbody"></tbody>
+        </table>
+        <div class="empty-state" id="student-empty">
+          <div class="empty-icon">📚</div>
+          <div>データがありません</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ⑤ 目標管理 ─────────────────────────────────────────────── -->
+  <section class="app-section" id="app-goal">
+    <div class="page-header">
+      <span class="page-header-icon">🎯</span>
+      <div>
+        <h2>目標管理</h2>
+        <p>行動記録・目標別達成率・継続日数の集計</p>
+      </div>
+    </div>
+
+    <div class="summary-grid" id="goal-summary">
+      <div class="stat-card"><div class="stat-val">—</div><div class="stat-lbl">目標数</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>➕ データ入力</h3></div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>日付</label>
+            <input type="date" id="g-date">
+          </div>
+          <div class="form-group">
+            <label>目標名</label>
+            <input type="text" id="g-goal" placeholder="例：読書・運動">
+          </div>
+          <div class="form-group">
+            <label>行動内容</label>
+            <input type="text" id="g-action" placeholder="例：30分読書">
+          </div>
+          <div class="form-group">
+            <label>実施時間（分）</label>
+            <input type="number" id="g-time" placeholder="30" min="1">
+          </div>
+          <div class="form-group">
+            <label>達成度（0〜100%）</label>
+            <input type="number" id="g-ach" placeholder="80" min="0" max="100">
+          </div>
+        </div>
+        <button class="btn btn-primary" id="g-add">追加する</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><h3>📊 目標別 達成度・継続日数</h3></div>
+      <div class="card-body" id="goal-analysis">
+        <p style="color:#94a3b8;font-size:.88rem">データを追加すると表示されます</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h3>行動記録一覧</h3>
+        <button class="btn btn-sm btn-danger" id="g-clear">全削除</button>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>日付</th><th>目標名</th><th>行動内容</th><th>実施時間</th><th>達成度</th><th></th></tr>
+          </thead>
+          <tbody id="goal-tbody"></tbody>
+        </table>
+        <div class="empty-state" id="goal-empty">
+          <div class="empty-icon">🎯</div>
+          <div>データがありません</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+/* ─── Utility ──────────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+const today = () => new Date().toISOString().slice(0, 10);
+const fmtYen = n => '¥' + Number(n).toLocaleString('ja-JP');
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function toast(msg, duration = 2600) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._tid);
+  el._tid = setTimeout(() => el.classList.remove('show'), duration);
+}
+
+function load(key)      { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } }
+function save(key, arr) { localStorage.setItem(key, JSON.stringify(arr)); }
+
+function byDate(arr) { return [...arr].sort((a, b) => a.date.localeCompare(b.date)); }
+
+function confirmDelete(label) { return confirm(`${label}のデータを削除してよいですか？`); }
+
+function showEmpty(tbodyId, emptyId) {
+  const tbody = $(tbodyId);
+  const empty = $(emptyId);
+  if (tbody.children.length === 0) {
+    empty.style.display = '';
+  } else {
+    empty.style.display = 'none';
+  }
+}
+
+/* ─── Navigation ───────────────────────────────────────────── */
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.app-section').forEach(s => s.classList.remove('active'));
+    item.classList.add('active');
+    $('app-' + item.dataset.app).classList.add('active');
+    $('sidebar').classList.remove('open');
+    $('overlay').classList.remove('show');
+  });
+});
+
+$('menuToggle').addEventListener('click', () => {
+  $('sidebar').classList.toggle('open');
+  $('overlay').classList.toggle('show');
+});
+$('overlay').addEventListener('click', () => {
+  $('sidebar').classList.remove('open');
+  $('overlay').classList.remove('show');
+});
+
+/* ═══════════════════════════════════════════════════════════
+   ① 勤怠管理
+   ═══════════════════════════════════════════════════════════ */
+const KINTAI_KEY = 'dash_kintai';
+
+function toMin(t) {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+}
+function fmtHM(mins) {
+  if (mins <= 0) return '0:00';
+  return `${Math.floor(mins / 60)}h${String(mins % 60).padStart(2, '0')}m`;
+}
+
+function renderKintai() {
+  const data = byDate(load(KINTAI_KEY));
+  const tbody = $('kintai-tbody');
+  tbody.innerHTML = '';
+
+  let totalWork = 0, totalOT = 0, paidDays = 0;
+
+  data.forEach((r, i) => {
+    let workMins = 0, otMins = 0;
+    if (r.paid == '1') {
+      paidDays++;
+    } else {
+      const raw = toMin(r.out) - toMin(r.in);
+      workMins = Math.max(0, raw - 60); // 休憩1時間
+      otMins   = Math.max(0, workMins - 480); // 8h超が残業
+      totalWork += workMins;
+      totalOT   += otMins;
+    }
+
+    const tr = document.createElement('tr');
+    if (otMins >= 60) tr.className = 'row-alert';
+    else if (r.paid == '1') tr.className = 'row-good';
+
+    tr.innerHTML = `
+      <td>${r.date}</td>
+      <td>${r.in}</td>
+      <td>${r.out}</td>
+      <td>${r.paid == '1' ? '—' : fmtHM(workMins)}</td>
+      <td>${r.paid == '1' ? '—' : otMins > 0
+            ? `<span class="badge bg-red">+${fmtHM(otMins)}</span>`
+            : '<span style="color:#94a3b8">なし</span>'}</td>
+      <td>${r.paid == '1' ? '<span class="badge bg-green">有給</span>' : ''}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="delKintai(${i})">削除</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  showEmpty('kintai-tbody', 'kintai-empty');
+
+  $('kintai-summary').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-val">${data.length}</div>
+      <div class="stat-lbl">記録日数</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val">${fmtHM(totalWork)}</div>
+      <div class="stat-lbl">総勤務時間</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:${totalOT > 0 ? '#ef4444' : '#3b82f6'}">${fmtHM(totalOT)}</div>
+      <div class="stat-lbl">総残業時間</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:#16a34a">${paidDays}</div>
+      <div class="stat-lbl">有給日数</div>
+    </div>
+  `;
+}
+
+window.delKintai = function(i) {
+  if (!confirmDelete('この勤怠記録')) return;
+  const data = byDate(load(KINTAI_KEY));
+  data.splice(i, 1);
+  save(KINTAI_KEY, data);
+  renderKintai();
+  toast('削除しました');
+};
+
+$('k-date').value = today();
+$('k-add').addEventListener('click', () => {
+  const date = $('k-date').value;
+  const inn  = $('k-in').value;
+  const out  = $('k-out').value;
+  const paid = $('k-paid').value;
+  if (!date)       return toast('❗ 日付を入力してください');
+  if (!inn || !out) return toast('❗ 出退勤時刻を入力してください');
+  if (paid == '0' && toMin(out) <= toMin(inn))
+    return toast('❗ 退勤時刻は出勤時刻より後にしてください');
+
+  const data = load(KINTAI_KEY);
+  data.push({ date, in: inn, out, paid });
+  save(KINTAI_KEY, data);
+  renderKintai();
+  toast('✓ 追加しました');
+});
+
+$('k-clear').addEventListener('click', () => {
+  if (!confirmDelete('勤怠データ全件')) return;
+  save(KINTAI_KEY, []);
+  renderKintai();
+  toast('全件削除しました');
+});
+
+/* ═══════════════════════════════════════════════════════════
+   ② 家計分析
+   ═══════════════════════════════════════════════════════════ */
+const KAKEIBO_KEY = 'dash_kakeibo';
+const CAT_COLORS = {
+  食費: '#3b82f6', 外食: '#f59e0b', 娯楽: '#ef4444',
+  交通: '#10b981', 日用品: '#8b5cf6', その他: '#64748b'
+};
+
+function renderKakeibo() {
+  const data = byDate(load(KAKEIBO_KEY));
+  const tbody = $('kakeibo-tbody');
+  tbody.innerHTML = '';
+
+  let total = 0;
+  const catMap = {};
+  const wasteItems = [];
+
+  data.forEach((r, i) => {
+    const amt = Number(r.amount);
+    total += amt;
+    catMap[r.cat] = (catMap[r.cat] || 0) + amt;
+    if ((r.cat === '娯楽' || r.cat === '外食') && amt >= 3000)
+      wasteItems.push(r);
+
+    const c = CAT_COLORS[r.cat] || '#64748b';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.date}</td>
+      <td>${r.store}</td>
+      <td style="font-weight:600">${fmtYen(amt)}</td>
+      <td><span class="badge" style="background:${c}18;color:${c}">${r.cat}</span></td>
+      <td><button class="btn btn-sm btn-danger" onclick="delKakeibo(${i})">削除</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  showEmpty('kakeibo-tbody', 'kakeibo-empty');
+
+  const wasteTotal = wasteItems.reduce((s, r) => s + Number(r.amount), 0);
+  $('kakeibo-summary').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${data.length}</div><div class="stat-lbl">件数</div></div>
+    <div class="stat-card"><div class="stat-val">${fmtYen(total)}</div><div class="stat-lbl">総支出</div></div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:#ef4444">${wasteItems.length}件</div>
+      <div class="stat-lbl">無駄遣い件数</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:#f59e0b">${fmtYen(wasteTotal)}</div>
+      <div class="stat-lbl">無駄遣い合計</div>
+    </div>
+  `;
+
+  // カテゴリ別バーチャート
+  let catHtml = '';
+  if (total > 0) {
+    const sorted = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+    sorted.forEach(([cat, amt]) => {
+      const pct = Math.round(amt / total * 100);
+      const c   = CAT_COLORS[cat] || '#64748b';
+      catHtml += `
+        <div class="bar-row">
+          <div class="bar-lbl">${cat}</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${pct}%;background:${c}"></div>
+          </div>
+          <div class="bar-info">${fmtYen(amt)} <small style="color:#94a3b8;font-weight:400">${pct}%</small></div>
+        </div>`;
+    });
+  } else {
+    catHtml = '<p style="color:#94a3b8;font-size:.88rem">データがありません</p>';
+  }
+  $('kk-cat-chart').innerHTML = catHtml;
+
+  // 無駄遣いリスト
+  let wasteHtml = '';
+  if (wasteItems.length === 0) {
+    wasteHtml = '<p style="color:#16a34a;font-size:.9rem">✓ 無駄遣いはありません！</p>';
+  } else {
+    wasteItems.forEach(r => {
+      wasteHtml += `
+        <div style="display:flex;justify-content:space-between;align-items:center;
+                    padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:.83rem">
+          <span style="color:#475569">${r.date} ${r.store}</span>
+          <span class="badge bg-red">${fmtYen(r.amount)}</span>
+        </div>`;
+    });
+  }
+  $('kk-waste').innerHTML = wasteHtml;
+}
+
+window.delKakeibo = function(i) {
+  if (!confirmDelete('この支出記録')) return;
+  const data = byDate(load(KAKEIBO_KEY));
+  data.splice(i, 1);
+  save(KAKEIBO_KEY, data);
+  renderKakeibo();
+  toast('削除しました');
+};
+
+$('kk-date').value = today();
+$('kk-add').addEventListener('click', () => {
+  const date   = $('kk-date').value;
+  const store  = $('kk-store').value.trim();
+  const amount = parseInt($('kk-amount').value, 10);
+  const cat    = $('kk-cat').value;
+  if (!date)            return toast('❗ 日付を入力してください');
+  if (!store)           return toast('❗ 店名・内容を入力してください');
+  if (isNaN(amount) || amount <= 0) return toast('❗ 金額を正しく入力してください');
+
+  const data = load(KAKEIBO_KEY);
+  data.push({ date, store, amount, cat });
+  save(KAKEIBO_KEY, data);
+  $('kk-store').value  = '';
+  $('kk-amount').value = '';
+  renderKakeibo();
+  toast('✓ 追加しました');
+});
+
+$('kk-clear').addEventListener('click', () => {
+  if (!confirmDelete('家計データ全件')) return;
+  save(KAKEIBO_KEY, []);
+  renderKakeibo();
+  toast('全件削除しました');
+});
+
+/* ═══════════════════════════════════════════════════════════
+   ③ 売上管理
+   ═══════════════════════════════════════════════════════════ */
+const SALES_KEY = 'dash_sales';
+
+function renderSales() {
+  const data = byDate(load(SALES_KEY));
+  const tbody = $('sales-tbody');
+  tbody.innerHTML = '';
+
+  let totalSales = 0, totalProfit = 0;
+  const productMap = {};
+
+  data.forEach((r, i) => {
+    const salesAmt  = Number(r.price) * Number(r.qty);
+    const costAmt   = Number(r.cost)  * Number(r.qty);
+    const profit    = salesAmt - costAmt;
+    const margin    = salesAmt > 0 ? Math.round(profit / salesAmt * 100) : 0;
+
+    totalSales  += salesAmt;
+    totalProfit += profit;
+
+    if (!productMap[r.name])
+      productMap[r.name] = { sales: 0, profit: 0 };
+    productMap[r.name].sales  += salesAmt;
+    productMap[r.name].profit += profit;
+
+    const marginBadge = margin <= 15
+      ? `<span class="badge bg-red">${margin}%</span>`
+      : margin <= 20
+      ? `<span class="badge bg-yellow">${margin}%</span>`
+      : `<span class="badge bg-green">${margin}%</span>`;
+
+    const tr = document.createElement('tr');
+    if (margin <= 20) tr.className = 'row-alert';
+    tr.innerHTML = `
+      <td>${r.date}</td>
+      <td>${r.name}</td>
+      <td>${fmtYen(r.price)}</td>
+      <td>${r.qty}</td>
+      <td style="font-weight:600">${fmtYen(salesAmt)}</td>
+      <td>${fmtYen(costAmt)}</td>
+      <td style="color:${profit >= 0 ? '#16a34a' : '#dc2626'};font-weight:600">${fmtYen(profit)}</td>
+      <td>${marginBadge}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="delSales(${i})">削除</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  showEmpty('sales-tbody', 'sales-empty');
+
+  const avgMargin = totalSales > 0 ? Math.round(totalProfit / totalSales * 100) : 0;
+  $('sales-summary').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${fmtYen(totalSales)}</div><div class="stat-lbl">総売上</div></div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:#16a34a">${fmtYen(totalProfit)}</div>
+      <div class="stat-lbl">総利益</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:${avgMargin <= 20 ? '#ef4444' : '#3b82f6'}">${avgMargin}%</div>
+      <div class="stat-lbl">平均利益率</div>
+    </div>
+    <div class="stat-card"><div class="stat-val">${data.length}</div><div class="stat-lbl">件数</div></div>
+  `;
+
+  // 商品別バーチャート
+  let chartHtml = '';
+  const products = Object.entries(productMap);
+  if (products.length > 0) {
+    products.sort((a, b) => b[1].sales - a[1].sales).forEach(([name, v]) => {
+      const m = v.sales > 0 ? Math.round(v.profit / v.sales * 100) : 0;
+      const barColor = m <= 15 ? '#ef4444' : m <= 20 ? '#f59e0b' : '#10b981';
+      const alertTag = m <= 20 ? ' <span class="badge bg-red" style="margin-left:4px">要確認</span>' : '';
+      chartHtml += `
+        <div class="bar-row">
+          <div class="bar-lbl">${name}</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${clamp(m, 0, 100)}%;background:${barColor}"></div>
+          </div>
+          <div class="bar-info">利益率 ${m}%${alertTag}</div>
+        </div>`;
+    });
+  } else {
+    chartHtml = '<p style="color:#94a3b8;font-size:.88rem">データがありません</p>';
+  }
+  $('sales-product-chart').innerHTML = chartHtml;
+}
+
+window.delSales = function(i) {
+  if (!confirmDelete('この売上記録')) return;
+  const data = byDate(load(SALES_KEY));
+  data.splice(i, 1);
+  save(SALES_KEY, data);
+  renderSales();
+  toast('削除しました');
+};
+
+$('s-date').value = today();
+$('s-add').addEventListener('click', () => {
+  const date  = $('s-date').value;
+  const name  = $('s-name').value.trim();
+  const price = parseInt($('s-price').value, 10);
+  const qty   = parseInt($('s-qty').value,   10);
+  const cost  = parseInt($('s-cost').value,  10);
+  if (!date)  return toast('❗ 日付を入力してください');
+  if (!name)  return toast('❗ 商品名を入力してください');
+  if (isNaN(price) || price < 0) return toast('❗ 単価を正しく入力してください');
+  if (isNaN(qty)   || qty   < 1) return toast('❗ 数量を1以上で入力してください');
+  if (isNaN(cost)  || cost  < 0) return toast('❗ 原価を正しく入力してください');
+
+  const data = load(SALES_KEY);
+  data.push({ date, name, price, qty, cost });
+  save(SALES_KEY, data);
+  $('s-name').value  = '';
+  $('s-price').value = '';
+  $('s-qty').value   = '1';
+  $('s-cost').value  = '';
+  renderSales();
+  toast('✓ 追加しました');
+});
+
+$('s-clear').addEventListener('click', () => {
+  if (!confirmDelete('売上データ全件')) return;
+  save(SALES_KEY, []);
+  renderSales();
+  toast('全件削除しました');
+});
+
+/* ═══════════════════════════════════════════════════════════
+   ④ 生徒管理
+   ═══════════════════════════════════════════════════════════ */
+const STUDENT_KEY = 'dash_student';
+
+function renderStudent() {
+  const data = byDate(load(STUDENT_KEY));
+  const tbody = $('student-tbody');
+  tbody.innerHTML = '';
+
+  const sMap = {};
+
+  data.forEach((r, i) => {
+    if (!sMap[r.name]) sMap[r.name] = { att: 0, hw: 0, total: 0, dates: new Set() };
+    sMap[r.name].total++;
+    sMap[r.name].att += Number(r.att);
+    sMap[r.name].hw  += Number(r.hw);
+    sMap[r.name].dates.add(r.date);
+
+    const tr = document.createElement('tr');
+    const attBadge = r.att == '1'
+      ? '<span class="badge bg-green">出席</span>'
+      : '<span class="badge bg-red">欠席</span>';
+    const hwBadge = r.hw == '1'
+      ? '<span class="badge bg-blue">提出</span>'
+      : '<span class="badge bg-yellow">未提出</span>';
+    tr.innerHTML = `
+      <td>${r.date}</td>
+      <td>${r.name}</td>
+      <td>${attBadge}</td>
+      <td>${hwBadge}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="delStudent(${i})">削除</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  showEmpty('student-tbody', 'student-empty');
+
+  const students    = Object.keys(sMap);
+  const alertCount  = students.filter(n => sMap[n].att / sMap[n].total < 0.6).length;
+  const excellentCt = students.filter(n => sMap[n].att / sMap[n].total >= 0.9).length;
+
+  $('student-summary').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${students.length}</div><div class="stat-lbl">生徒数</div></div>
+    <div class="stat-card"><div class="stat-val">${data.length}</div><div class="stat-lbl">記録件数</div></div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:#ef4444">${alertCount}</div>
+      <div class="stat-lbl">要注意（出席60%未満）</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:#16a34a">${excellentCt}</div>
+      <div class="stat-lbl">優秀（出席90%以上）</div>
+    </div>
+  `;
+
+  // 生徒別集計テーブル
+  let analysisHtml = '';
+  if (students.length === 0) {
+    analysisHtml = '<p style="color:#94a3b8;font-size:.88rem">データがありません</p>';
+  } else {
+    analysisHtml = `
+      <div class="table-scroll">
+      <table class="mini-table">
+        <thead>
+          <tr>
+            <th>生徒名</th>
+            <th>出席率</th>
+            <th>宿題提出率</th>
+            <th>継続日数</th>
+            <th>状態</th>
+          </tr>
+        </thead>
+        <tbody>`;
+    students.sort().forEach(name => {
+      const v       = sMap[name];
+      const attRate = Math.round(v.att  / v.total * 100);
+      const hwRate  = Math.round(v.hw   / v.total * 100);
+      const days    = v.dates.size;
+
+      const statusBadge = attRate < 60
+        ? '<span class="badge bg-red">⚠ 要注意</span>'
+        : attRate >= 90
+        ? '<span class="badge bg-green">★ 優秀</span>'
+        : '';
+      const rowClass = attRate < 60 ? 'class="row-alert"' : attRate >= 90 ? 'class="row-good"' : '';
+
+      analysisHtml += `
+        <tr ${rowClass}>
+          <td style="font-weight:600">${name}</td>
+          <td><span style="font-weight:700;color:${attRate < 60 ? '#dc2626' : attRate >= 90 ? '#16a34a' : '#334155'}">${attRate}%</span></td>
+          <td>${hwRate}%</td>
+          <td>${days}日</td>
+          <td>${statusBadge}</td>
+        </tr>`;
+    });
+    analysisHtml += '</tbody></table></div>';
+  }
+  $('student-analysis').innerHTML = analysisHtml;
+}
+
+window.delStudent = function(i) {
+  if (!confirmDelete('この出席記録')) return;
+  const data = byDate(load(STUDENT_KEY));
+  data.splice(i, 1);
+  save(STUDENT_KEY, data);
+  renderStudent();
+  toast('削除しました');
+};
+
+$('st-date').value = today();
+$('st-add').addEventListener('click', () => {
+  const date = $('st-date').value;
+  const name = $('st-name').value.trim();
+  const att  = $('st-att').value;
+  const hw   = $('st-hw').value;
+  if (!date) return toast('❗ 日付を入力してください');
+  if (!name) return toast('❗ 生徒名を入力してください');
+
+  const data = load(STUDENT_KEY);
+  data.push({ date, name, att, hw });
+  save(STUDENT_KEY, data);
+  $('st-name').value = '';
+  renderStudent();
+  toast('✓ 追加しました');
+});
+
+$('st-clear').addEventListener('click', () => {
+  if (!confirmDelete('生徒データ全件')) return;
+  save(STUDENT_KEY, []);
+  renderStudent();
+  toast('全件削除しました');
+});
+
+/* ═══════════════════════════════════════════════════════════
+   ⑤ 目標管理
+   ═══════════════════════════════════════════════════════════ */
+const GOAL_KEY = 'dash_goal';
+
+function renderGoal() {
+  const data = byDate(load(GOAL_KEY));
+  const tbody = $('goal-tbody');
+  tbody.innerHTML = '';
+
+  const gMap = {};
+
+  data.forEach((r, i) => {
+    if (!gMap[r.goal]) gMap[r.goal] = { achSum: 0, timeSum: 0, cnt: 0, dates: new Set() };
+    gMap[r.goal].achSum  += Number(r.ach);
+    gMap[r.goal].timeSum += Number(r.time);
+    gMap[r.goal].cnt++;
+    gMap[r.goal].dates.add(r.date);
+
+    const a = Number(r.ach);
+    const achBadge = a >= 80
+      ? `<span class="badge bg-green">${a}%</span>`
+      : a >= 60
+      ? `<span class="badge bg-blue">${a}%</span>`
+      : `<span class="badge bg-yellow">${a}%</span>`;
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${r.date}</td>
+      <td><strong>${r.goal}</strong></td>
+      <td>${r.action}</td>
+      <td>${r.time}分</td>
+      <td>${achBadge}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="delGoal(${i})">削除</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  showEmpty('goal-tbody', 'goal-empty');
+
+  const goals     = Object.keys(gMap);
+  const totalTime = Object.values(gMap).reduce((s, v) => s + v.timeSum, 0);
+  const avgAch    = goals.length > 0
+    ? Math.round(Object.values(gMap).reduce((s, v) => s + v.achSum / v.cnt, 0) / goals.length)
+    : 0;
+
+  $('goal-summary').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${goals.length}</div><div class="stat-lbl">目標数</div></div>
+    <div class="stat-card"><div class="stat-val">${data.length}</div><div class="stat-lbl">記録件数</div></div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:${avgAch >= 70 ? '#16a34a' : '#f59e0b'}">${avgAch}%</div>
+      <div class="stat-lbl">平均達成度</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" style="color:#8b5cf6">${totalTime}</div>
+      <div class="stat-lbl">総実施時間（分）</div>
+    </div>
+  `;
+
+  // 目標別集計テーブル
+  let analysisHtml = '';
+  if (goals.length === 0) {
+    analysisHtml = '<p style="color:#94a3b8;font-size:.88rem">データがありません</p>';
+  } else {
+    analysisHtml = `
+      <div class="table-scroll">
+      <table class="mini-table">
+        <thead>
+          <tr>
+            <th>目標名</th>
+            <th>平均達成度</th>
+            <th>継続日数</th>
+            <th>総時間</th>
+            <th>記録件数</th>
+          </tr>
+        </thead>
+        <tbody>`;
+    goals.sort((a, b) => gMap[b].dates.size - gMap[a].dates.size).forEach(name => {
+      const v    = gMap[name];
+      const avg  = Math.round(v.achSum / v.cnt);
+      const days = v.dates.size;
+      const color = avg >= 80 ? '#16a34a' : avg >= 60 ? '#2563eb' : '#ca8a04';
+      analysisHtml += `
+        <tr>
+          <td><strong>${name}</strong></td>
+          <td><span style="color:${color};font-weight:700">${avg}%</span></td>
+          <td>${days}日</td>
+          <td>${v.timeSum}分</td>
+          <td>${v.cnt}件</td>
+        </tr>`;
+    });
+    analysisHtml += '</tbody></table></div>';
+  }
+  $('goal-analysis').innerHTML = analysisHtml;
+}
+
+window.delGoal = function(i) {
+  if (!confirmDelete('この行動記録')) return;
+  const data = byDate(load(GOAL_KEY));
+  data.splice(i, 1);
+  save(GOAL_KEY, data);
+  renderGoal();
+  toast('削除しました');
+};
+
+$('g-date').value = today();
+$('g-add').addEventListener('click', () => {
+  const date   = $('g-date').value;
+  const goal   = $('g-goal').value.trim();
+  const action = $('g-action').value.trim();
+  const time   = parseInt($('g-time').value, 10);
+  const ach    = parseInt($('g-ach').value,  10);
+  if (!date)   return toast('❗ 日付を入力してください');
+  if (!goal)   return toast('❗ 目標名を入力してください');
+  if (!action) return toast('❗ 行動内容を入力してください');
+  if (isNaN(time) || time < 1)          return toast('❗ 実施時間を1分以上で入力してください');
+  if (isNaN(ach)  || ach < 0 || ach > 100) return toast('❗ 達成度は0〜100で入力してください');
+
+  const data = load(GOAL_KEY);
+  data.push({ date, goal, action, time, ach });
+  save(GOAL_KEY, data);
+  $('g-action').value = '';
+  $('g-time').value   = '';
+  $('g-ach').value    = '';
+  renderGoal();
+  toast('✓ 追加しました');
+});
+
+$('g-clear').addEventListener('click', () => {
+  if (!confirmDelete('目標データ全件')) return;
+  save(GOAL_KEY, []);
+  renderGoal();
+  toast('全件削除しました');
+});
+
+/* ─── 初期描画 ─────────────────────────────────────────────── */
+renderKintai();
+renderKakeibo();
+renderSales();
+renderStudent();
+renderGoal();
+</script>
+</body>
+</html>
